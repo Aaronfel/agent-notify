@@ -10,22 +10,24 @@ echo ""
 # 1. Remove hook from Claude Code settings
 if [ -f "$CLAUDE_SETTINGS" ]; then
     if grep -q "agent-notify" "$CLAUDE_SETTINGS" 2>/dev/null; then
-        echo "Removing hook from Claude Code settings..."
+        echo "Removing hooks from Claude Code settings..."
         python3 -c "
 import json
 with open('$CLAUDE_SETTINGS', 'r') as f:
     settings = json.load(f)
-stop = settings.get('hooks', {}).get('Stop', [])
-settings['hooks']['Stop'] = [
-    entry for entry in stop
-    if not any('agent-notify' in h.get('command', '') for h in entry.get('hooks', []))
-]
-if not settings['hooks']['Stop']:
-    del settings['hooks']['Stop']
+hooks = settings.get('hooks', {})
+for event_key in list(hooks.keys()):
+    if isinstance(hooks[event_key], list):
+        hooks[event_key] = [
+            entry for entry in hooks[event_key]
+            if not any('agent-notify' in h.get('command', '') for h in entry.get('hooks', []) if isinstance(h, dict))
+        ]
+        if not hooks[event_key]:
+            del hooks[event_key]
 with open('$CLAUDE_SETTINGS', 'w') as f:
     json.dump(settings, f, indent=2)
-" 2>/dev/null
-        echo "Hook removed."
+"
+        echo "Hooks removed."
     else
         echo "No hook found in Claude Code settings."
     fi
