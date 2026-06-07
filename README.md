@@ -14,13 +14,13 @@ Desktop notifications for AI coding agents on macOS. Know when your task is done
 ## Quick Install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/OWNER/agent-notify/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Aaronfel/agent-notify/main/install.sh | bash
 ```
 
 Or clone and install locally:
 
 ```bash
-git clone https://github.com/OWNER/agent-notify.git
+git clone https://github.com/Aaronfel/agent-notify.git
 cd agent-notify
 ./install.sh
 ```
@@ -117,7 +117,7 @@ The sending process stays alive for 2 seconds. If you click during that window, 
 ## Uninstall
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/OWNER/agent-notify/main/uninstall.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Aaronfel/agent-notify/main/uninstall.sh | bash
 ```
 
 Or if cloned:

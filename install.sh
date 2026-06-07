@@ -4,7 +4,7 @@ set -e
 VERSION="1.0.0"
 INSTALL_DIR="$HOME/.agent-notify"
 APP_DIR="$INSTALL_DIR/AgentNotifier.app"
-REPO="OWNER/agent-notify"
+REPO="Aaronfel/agent-notify"
 
 echo "=== agent-notify installer v${VERSION} ==="
 echo ""
