@@ -12,3 +12,6 @@ DerivedData/
 .vscode/
 .idea/
 *.swp
+
+# Superpowers docs
+docs/superpowers/
