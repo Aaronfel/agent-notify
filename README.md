@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="icons/AppIcon.png" width="128" height="128" alt="agent-notify icon">
+</p>
+
 # agent-notify
 
 Desktop notifications for AI coding agents on macOS. Know when your task is done — click to jump back to the right terminal tab.
