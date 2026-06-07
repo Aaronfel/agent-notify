@@ -4,7 +4,7 @@
 
 # agent-notify
 
-Desktop notifications for AI coding agents on macOS. Know when your task is done — click to jump back to the right terminal tab.
+Desktop notifications for AI coding agents on macOS. Know when Claude stops, needs permission, or asks a question — click to jump back to the right terminal tab.
 
 ## Features
 
@@ -14,6 +14,20 @@ Desktop notifications for AI coding agents on macOS. Know when your task is done
 - **Tab switching** — click the notification to activate your terminal and jump to the correct tab
 - **"Open in Terminal" button** — explicit action button on the notification
 - **Lightweight** — launches only to send a notification, then exits. Zero background resource usage.
+
+## Notification Types
+
+| Type | Trigger | Color | What You See |
+|------|---------|-------|-------------|
+| Stop | Session finished | Cyan | Last assistant message + project path |
+| Permission | Tool needs approval | Orange | Tool name + input preview |
+| Question | Agent asked a question | Yellow | Question text |
+
+All types use the same sound. A colored strip at the top of the notification tells you why Claude is waiting at a glance.
+
+### Frontmost App Suppression
+
+Notifications are automatically suppressed when Warp is the focused application — no interruption when you're already looking at the terminal.
 
 ## Quick Install
 
@@ -48,12 +62,28 @@ cd agent-notify
 
 ## How It Works
 
-1. Your AI agent finishes a task
-2. The agent's **Stop hook** fires and runs `stop-notify.sh`
-3. The hook extracts the last response, project path, and terminal tab position
-4. It launches `AgentNotifier.app` which shows a custom floating notification
-5. Click **"Show More"** to see the full assistant response
-6. Click **"Open in Terminal"** to instantly activate your terminal and switch to the correct tab
+1. Claude Code triggers a hook event (stop, permission request, or question)
+2. The `notify.sh` hook script reads the event payload
+3. If Warp is the frontmost app, the notification is suppressed
+4. Otherwise, it extracts event-specific content and launches `AgentNotifier.app`
+5. A colored notification appears with context about what Claude needs
+6. Click **"Open in Terminal"** to activate Warp and switch to the project tab
+
+## Hook Configuration
+
+The installer registers three Claude Code hooks in `~/.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "Stop": [{"hooks": [{"type": "command", "command": "~/.agent-notify/hooks/notify.sh"}]}],
+    "PermissionRequest": [{"hooks": [{"type": "command", "command": "~/.agent-notify/hooks/notify.sh"}]}],
+    "PreToolUse": [{"matcher": "AskUserQuestion", "hooks": [{"type": "command", "command": "~/.agent-notify/hooks/notify.sh"}]}]
+  }
+}
+```
+
+These are configured automatically by `install.sh`.
 
 ## Permissions
 
@@ -134,7 +164,7 @@ Then manually remove AgentNotifier from System Settings > Accessibility.
 ### Adding agent support
 
 1. Create a new hook script in `hooks/<agent-name>/`
-2. Parse the agent's stop event JSON format
+2. Parse the agent's hook event JSON format
 3. Extract: working directory, last message, session ID
 4. Launch AgentNotifier with the same CLI arguments
 
