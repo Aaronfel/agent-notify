@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-VERSION="1.1.0"
+VERSION="1.2.0"
 INSTALL_DIR="$HOME/.agent-notify"
 APP_DIR="$INSTALL_DIR/AgentNotifier.app"
 REPO="Aaronfel/agent-notify"
@@ -85,43 +85,58 @@ codesign -f -s - "$APP_DIR" 2>/dev/null
 echo "App bundle created at $APP_DIR"
 
 # 7. Install hook script
-HOOK_SRC="$(cd "$(dirname "$0")" 2>/dev/null && pwd)/hooks/claude-code/stop-notify.sh"
+HOOK_SRC="$(cd "$(dirname "$0")" 2>/dev/null && pwd)/hooks/claude-code/notify.sh"
 if [ -f "$HOOK_SRC" ]; then
-    cp "$HOOK_SRC" "$INSTALL_DIR/hooks/stop-notify.sh"
+    cp "$HOOK_SRC" "$INSTALL_DIR/hooks/notify.sh"
 else
     echo "Downloading hook script..."
-    curl -fsSL "https://raw.githubusercontent.com/${REPO}/main/hooks/claude-code/stop-notify.sh" \
-        -o "$INSTALL_DIR/hooks/stop-notify.sh"
+    curl -fsSL "https://raw.githubusercontent.com/${REPO}/main/hooks/claude-code/notify.sh" \
+        -o "$INSTALL_DIR/hooks/notify.sh"
 fi
-chmod +x "$INSTALL_DIR/hooks/stop-notify.sh"
+chmod +x "$INSTALL_DIR/hooks/notify.sh"
 
-# 8. Configure Claude Code hook
+# Remove old hook script if present (migration from v1.1.0)
+rm -f "$INSTALL_DIR/hooks/stop-notify.sh"
+
+# 8. Configure Claude Code hooks
 CLAUDE_SETTINGS="$HOME/.claude/settings.json"
 if [ -f "$CLAUDE_SETTINGS" ]; then
-    HOOK_CMD="$INSTALL_DIR/hooks/stop-notify.sh"
-    if grep -q "agent-notify" "$CLAUDE_SETTINGS" 2>/dev/null; then
-        echo "Claude Code hook already configured."
+    HOOK_CMD="$INSTALL_DIR/hooks/notify.sh"
+    if grep -q "notify.sh" "$CLAUDE_SETTINGS" 2>/dev/null; then
+        echo "Claude Code hooks already configured for v1.2.0."
     else
-        echo "Configuring Claude Code Stop hook..."
+        echo "Configuring Claude Code hooks..."
         python3 -c "
 import json, sys
 with open('$CLAUDE_SETTINGS', 'r') as f:
     settings = json.load(f)
 hooks = settings.setdefault('hooks', {})
-stop = hooks.setdefault('Stop', [])
-stop.append({
-    'hooks': [{
-        'type': 'command',
-        'command': '$HOOK_CMD'
-    }]
-})
+
+# Remove old stop-notify.sh entries
+for event_key in list(hooks.keys()):
+    if isinstance(hooks[event_key], list):
+        hooks[event_key] = [
+            entry for entry in hooks[event_key]
+            if not any('stop-notify' in h.get('command','') for h in entry.get('hooks',[]) if isinstance(h, dict))
+        ]
+        if not hooks[event_key]:
+            del hooks[event_key]
+
+# Add new notify.sh entries
+hook_entry = {'hooks': [{'type': 'command', 'command': '$HOOK_CMD'}]}
+hooks.setdefault('Stop', []).append(hook_entry.copy())
+hooks.setdefault('PermissionRequest', []).append(hook_entry.copy())
+
+question_entry = {'matcher': 'AskUserQuestion', 'hooks': [{'type': 'command', 'command': '$HOOK_CMD'}]}
+hooks.setdefault('PreToolUse', []).append(question_entry)
+
 with open('$CLAUDE_SETTINGS', 'w') as f:
     json.dump(settings, f, indent=2)
 " 2>/dev/null
-        echo "Hook added to $CLAUDE_SETTINGS"
+        echo "Hooks configured: Stop, PermissionRequest, PreToolUse (AskUserQuestion)"
     fi
 else
-    echo "Warning: $CLAUDE_SETTINGS not found. Configure the hook manually."
+    echo "Warning: $CLAUDE_SETTINGS not found. Configure hooks manually."
     echo "See README for instructions."
 fi
 
