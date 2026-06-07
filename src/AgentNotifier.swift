@@ -156,6 +156,7 @@ class NotificationView: NSView {
         xBtn.translatesAutoresizingMaskIntoConstraints = false
         addSubview(xBtn)
 
+        bodyLabel.isSelectable = false
         bodyLabel.maximumNumberOfLines = 3
         bodyLabel.cell?.truncatesLastVisibleLine = true
         bodyLabel.preferredMaxLayoutWidth = C.windowWidth - C.padding * 2
