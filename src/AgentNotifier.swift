@@ -13,6 +13,7 @@ private enum C {
     static let dismissSize: CGFloat = 24
     static let buttonHeight: CGFloat = 36
     static let buttonRadius: CGFloat = 8
+    static let stripHeight: CGFloat = 3
 
     static let bg = NSColor(red: 0.110, green: 0.110, blue: 0.118, alpha: 0.941)
     static let titleColor = NSColor(red: 0.980, green: 0.980, blue: 0.976, alpha: 1)
@@ -21,6 +22,14 @@ private enum C {
     static let accent = NSColor(red: 0, green: 0.737, blue: 0.831, alpha: 1)
     static let accentDark = NSColor(red: 0, green: 0.592, blue: 0.655, alpha: 1)
     static let dimBg = NSColor(red: 0.165, green: 0.165, blue: 0.180, alpha: 1)
+}
+
+private func stripColor(for type: String) -> NSColor {
+    switch type {
+    case "permission": return NSColor(red: 1.0, green: 0.596, blue: 0, alpha: 1)
+    case "question":   return NSColor(red: 1.0, green: 0.839, blue: 0, alpha: 1)
+    default:           return NSColor(red: 0, green: 0.737, blue: 0.831, alpha: 1)
+    }
 }
 
 // MARK: - Config
@@ -125,6 +134,14 @@ class NotificationView: NSView {
         layer?.shadowRadius = 16
         translatesAutoresizingMaskIntoConstraints = false
 
+        let strip = NSView()
+        strip.wantsLayer = true
+        strip.layer?.backgroundColor = stripColor(for: data["type"] ?? "stop").cgColor
+        strip.layer?.cornerRadius = C.cornerRadius
+        strip.layer?.maskedCorners = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
+        strip.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(strip)
+
         let icon = NSImageView()
         icon.image = NSApp.applicationIconImage
         icon.imageScaling = .scaleProportionallyUpOrDown
@@ -203,8 +220,13 @@ class NotificationView: NSView {
         NSLayoutConstraint.activate([
             widthAnchor.constraint(equalToConstant: C.windowWidth),
 
+            strip.topAnchor.constraint(equalTo: topAnchor),
+            strip.leadingAnchor.constraint(equalTo: leadingAnchor),
+            strip.trailingAnchor.constraint(equalTo: trailingAnchor),
+            strip.heightAnchor.constraint(equalToConstant: C.stripHeight),
+
             icon.leadingAnchor.constraint(equalTo: leadingAnchor, constant: C.padding),
-            icon.topAnchor.constraint(equalTo: topAnchor, constant: C.padding),
+            icon.topAnchor.constraint(equalTo: strip.bottomAnchor, constant: C.padding),
             icon.widthAnchor.constraint(equalToConstant: C.iconSize),
             icon.heightAnchor.constraint(equalToConstant: C.iconSize),
 
@@ -507,7 +529,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             "sound": args.count > 4 ? args[4] : "Glass",
             "groupId": args.count > 5 ? args[5] : "agent-default",
             "cwd": args.count > 6 ? args[6] : "",
-            "tabPos": args.count > 7 ? args[7] : ""
+            "tabPos": args.count > 7 ? args[7] : "",
+            "type": args.count > 8 ? args[8] : "stop"
         ]
     }
 }
