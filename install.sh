@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-VERSION="2.0.0"
+VERSION="1.1.0"
 INSTALL_DIR="$HOME/.agent-notify"
 APP_DIR="$INSTALL_DIR/AgentNotifier.app"
 REPO="Aaronfel/agent-notify"
