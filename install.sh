@@ -102,7 +102,7 @@ rm -f "$INSTALL_DIR/hooks/stop-notify.sh"
 CLAUDE_SETTINGS="$HOME/.claude/settings.json"
 if [ -f "$CLAUDE_SETTINGS" ]; then
     HOOK_CMD="$INSTALL_DIR/hooks/notify.sh"
-    if grep -q "notify.sh" "$CLAUDE_SETTINGS" 2>/dev/null; then
+    if grep -qF "hooks/notify.sh" "$CLAUDE_SETTINGS" 2>/dev/null; then
         echo "Claude Code hooks already configured for v1.2.0."
     else
         echo "Configuring Claude Code hooks..."
@@ -132,7 +132,7 @@ hooks.setdefault('PreToolUse', []).append(question_entry)
 
 with open('$CLAUDE_SETTINGS', 'w') as f:
     json.dump(settings, f, indent=2)
-" 2>/dev/null
+"
         echo "Hooks configured: Stop, PermissionRequest, PreToolUse (AskUserQuestion)"
     fi
 else
