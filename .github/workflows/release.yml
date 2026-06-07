@@ -1,0 +1,40 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build arm64
+        run: |
+          swiftc -O -target arm64-apple-macosx12.0 \
+            -o AgentNotifier-arm64 \
+            src/AgentNotifier.swift \
+            -framework UserNotifications -framework AppKit -framework CoreGraphics
+
+      - name: Build x86_64
+        run: |
+          swiftc -O -target x86_64-apple-macosx12.0 \
+            -o AgentNotifier-x86_64 \
+            src/AgentNotifier.swift \
+            -framework UserNotifications -framework AppKit -framework CoreGraphics
+
+      - name: Create universal binary
+        run: |
+          lipo -create -output AgentNotifier-universal AgentNotifier-arm64 AgentNotifier-x86_64
+          file AgentNotifier-universal
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: AgentNotifier-universal
+          generate_release_notes: true
