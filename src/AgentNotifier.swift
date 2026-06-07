@@ -462,8 +462,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             .filter { $0.processIdentifier != myPID }
 
         if !others.isEmpty {
-            DistributedNotificationCenter.default().post(
-                name: NSNotification.Name("com.agentnotify.show"),
+            DistributedNotificationCenter.default().postNotificationName(
+                NSNotification.Name("com.agentnotify.show"),
                 object: nil,
                 userInfo: data,
                 deliverImmediately: true
