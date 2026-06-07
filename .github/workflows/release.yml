@@ -19,14 +19,14 @@ jobs:
           swiftc -O -target arm64-apple-macosx12.0 \
             -o AgentNotifier-arm64 \
             src/AgentNotifier.swift \
-            -framework UserNotifications -framework AppKit -framework CoreGraphics
+            -framework AppKit -framework CoreGraphics
 
       - name: Build x86_64
         run: |
           swiftc -O -target x86_64-apple-macosx12.0 \
             -o AgentNotifier-x86_64 \
             src/AgentNotifier.swift \
-            -framework UserNotifications -framework AppKit -framework CoreGraphics
+            -framework AppKit -framework CoreGraphics
 
       - name: Create universal binary
         run: |

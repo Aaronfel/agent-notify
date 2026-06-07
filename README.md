@@ -51,21 +51,17 @@ cd agent-notify
 1. Your AI agent finishes a task
 2. The agent's **Stop hook** fires and runs `stop-notify.sh`
 3. The hook extracts the last response, project path, and terminal tab position
-4. It launches `AgentNotifier.app` which sends a persistent macOS notification
-5. You click the notification (or the "Open in Terminal" button)
-6. macOS relaunches the app, which activates your terminal and switches to the correct tab
+4. It launches `AgentNotifier.app` which shows a custom floating notification
+5. Click **"Show More"** to see the full assistant response
+6. Click **"Open in Terminal"** to instantly activate your terminal and switch to the correct tab
 
 ## Permissions
 
-Three macOS permissions are required. The installer will guide you.
+**No required permissions.** Notifications work out of the box.
 
-### 1. Notifications (automatic)
+### Accessibility (optional)
 
-The first notification automatically prompts for permission.
-
-### 2. Accessibility (manual)
-
-Required for tab switching via keyboard shortcuts.
+Only needed for tab switching — clicking "Open in Terminal" will switch to the correct Warp tab.
 
 1. Open **System Settings > Privacy & Security > Accessibility**
 2. Click **+**
@@ -74,13 +70,7 @@ Required for tab switching via keyboard shortcuts.
 
 > **Tip:** Press `Cmd+Shift+G` in the file picker and type `~/.agent-notify/` to navigate there quickly.
 
-### 3. Alert Style (manual)
-
-Required for persistent notifications that don't auto-dismiss.
-
-1. Open **System Settings > Notifications**
-2. Find **Agent Notify** in the app list
-3. Set alert style to **Alerts** (not Banners)
+Without Accessibility, "Open in Terminal" still activates Warp — tab switching is silently skipped.
 
 ## Configuration
 
@@ -88,35 +78,35 @@ Optional. Create `~/.agent-notify/config.json`:
 
 ```json
 {
-  "terminal": "warp",
   "sound": "Glass",
-  "persistent": true
+  "sound_enabled": true
 }
 ```
 
-Defaults are sensible — no config file needed for standard usage.
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `sound` | string | `"Glass"` | macOS system sound name |
+| `sound_enabled` | bool | `true` | Set `false` to silence notifications |
+
+No config file needed — defaults are sensible.
 
 ## Troubleshooting
 
-### Notification appears but tab doesn't switch
+### Tab doesn't switch when clicking "Open in Terminal"
 
-Check Accessibility permission. Open `~/.agent-notify/AgentNotifier.app` must be listed and toggled ON in System Settings > Privacy & Security > Accessibility.
+Check Accessibility permission. `~/.agent-notify/AgentNotifier.app` must be listed and toggled ON in System Settings > Privacy & Security > Accessibility.
 
 ### "trusted=false" in logs
 
 The Accessibility permission was not granted or was invalidated. Remove and re-add the app in Accessibility settings.
 
-### Notification disappears automatically
-
-Set the alert style to "Alerts" (not "Banners") in System Settings > Notifications > Agent Notify.
-
 ### Tab switching worked before but stopped
 
 If you recompiled the Swift binary (e.g., after an update), the Accessibility permission is invalidated because the code signature changes. Remove the app from Accessibility, re-add it, and toggle ON.
 
-### Clicking too quickly doesn't switch tabs
+### Notification doesn't appear
 
-The sending process stays alive for 2 seconds. If you click during that window, tab switching may fail. Wait 3+ seconds after the notification appears, then click.
+Verify the app is installed: `ls ~/.agent-notify/AgentNotifier.app`. If missing, re-run the installer.
 
 ## Uninstall
 

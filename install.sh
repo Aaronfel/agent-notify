@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-VERSION="1.0.0"
+VERSION="1.1.0"
 INSTALL_DIR="$HOME/.agent-notify"
 APP_DIR="$INSTALL_DIR/AgentNotifier.app"
 REPO="Aaronfel/agent-notify"
@@ -32,7 +32,7 @@ if command -v swiftc &>/dev/null; then
     fi
 
     swiftc -O -o "$APP_DIR/Contents/MacOS/AgentNotifier" "$SRC" \
-        -framework UserNotifications -framework AppKit -framework CoreGraphics
+        -framework AppKit -framework CoreGraphics
     echo "Compiled successfully."
 else
     echo "swiftc not found — downloading pre-built binary..."
@@ -66,8 +66,6 @@ cat > "$APP_DIR/Contents/Info.plist" << PLIST
     <string>${VERSION}</string>
     <key>LSUIElement</key>
     <true/>
-    <key>NSUserNotificationAlertStyle</key>
-    <string>alert</string>
 </dict>
 </plist>
 PLIST
@@ -130,18 +128,13 @@ fi
 echo ""
 echo "=== Installation complete! ==="
 echo ""
-echo "Three permissions are required:"
+echo "One optional permission for tab switching:"
 echo ""
-echo "1. NOTIFICATIONS (automatic)"
-echo "   The first notification will prompt you to allow."
+echo "ACCESSIBILITY (optional)"
+echo "  System Settings > Privacy & Security > Accessibility"
+echo "  Click +, navigate to: $APP_DIR"
+echo "  Toggle ON"
 echo ""
-echo "2. ACCESSIBILITY (manual)"
-echo "   System Settings > Privacy & Security > Accessibility"
-echo "   Click +, navigate to: $APP_DIR"
-echo "   Toggle ON"
-echo ""
-echo "3. ALERT STYLE (manual)"
-echo "   System Settings > Notifications > Agent Notify"
-echo "   Set alert style to 'Alerts' (not 'Banners')"
+echo "Skip this if you don't need tab switching."
 echo ""
 echo "Done! Start a Claude Code session and the notification will fire when it finishes."
