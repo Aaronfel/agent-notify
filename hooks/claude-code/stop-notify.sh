@@ -8,7 +8,7 @@ LAST_MSG=$(echo "$INPUT" | python3 -c "
 import sys,json
 msg = json.load(sys.stdin).get('last_assistant_message','')
 msg = ' '.join(msg.split())
-print(msg[:200] + '...' if len(msg) > 200 else msg)
+print(msg)
 " 2>/dev/null)
 
 INSTALL_DIR="$HOME/.agent-notify"
