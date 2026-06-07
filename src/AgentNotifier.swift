@@ -22,15 +22,16 @@ private enum C {
     static let accent = NSColor(red: 0, green: 0.737, blue: 0.831, alpha: 1)
     static let accentDark = NSColor(red: 0, green: 0.592, blue: 0.655, alpha: 1)
     static let dimBg = NSColor(red: 0.165, green: 0.165, blue: 0.180, alpha: 1)
-}
 
-private func stripColor(for type: String) -> NSColor {
-    switch type {
-    case "permission": return NSColor(red: 1.0, green: 0.596, blue: 0, alpha: 1)
-    case "question":   return NSColor(red: 1.0, green: 0.839, blue: 0, alpha: 1)
-    default:           return NSColor(red: 0, green: 0.737, blue: 0.831, alpha: 1)
+    static func stripColor(for type: String) -> NSColor {
+        switch type {
+        case "permission": return NSColor(red: 1.0, green: 0.596, blue: 0, alpha: 1)
+        case "question":   return NSColor(red: 1.0, green: 0.839, blue: 0, alpha: 1)
+        default:           return accent
+        }
     }
 }
+
 
 // MARK: - Config
 
@@ -128,17 +129,12 @@ class NotificationView: NSView {
         wantsLayer = true
         layer?.backgroundColor = C.bg.cgColor
         layer?.cornerRadius = C.cornerRadius
-        layer?.shadowColor = NSColor.black.cgColor
-        layer?.shadowOpacity = 0.376
-        layer?.shadowOffset = CGSize(width: 0, height: -8)
-        layer?.shadowRadius = 16
+        layer?.masksToBounds = true
         translatesAutoresizingMaskIntoConstraints = false
 
         let strip = NSView()
         strip.wantsLayer = true
-        strip.layer?.backgroundColor = stripColor(for: data["type"] ?? "stop").cgColor
-        strip.layer?.cornerRadius = C.cornerRadius
-        strip.layer?.maskedCorners = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
+        strip.layer?.backgroundColor = C.stripColor(for: data["type"] ?? "stop").cgColor
         strip.translatesAutoresizingMaskIntoConstraints = false
         addSubview(strip)
 
@@ -330,7 +326,7 @@ class NotificationManager: NotificationViewDelegate {
         window.isOpaque = false
         window.level = .floating
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        window.hasShadow = false
+        window.hasShadow = true
         window.isReleasedWhenClosed = false
         window.contentView = view
 
