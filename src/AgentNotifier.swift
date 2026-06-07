@@ -77,6 +77,7 @@ private class ActionButton: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override func layout() { super.layout(); gradient?.frame = bounds }
     override func mouseDown(with event: NSEvent) { alphaValue = 0.7 }
     override func mouseUp(with event: NSEvent) {
@@ -112,6 +113,7 @@ class NotificationView: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     private func setupView() {
         wantsLayer = true
@@ -280,6 +282,12 @@ class NotificationView: NSView {
     }
 }
 
+// MARK: - NotificationWindow
+
+private class NotificationWindow: NSWindow {
+    override var canBecomeKey: Bool { true }
+}
+
 // MARK: - NotificationManager
 
 class NotificationManager: NotificationViewDelegate {
@@ -294,7 +302,7 @@ class NotificationManager: NotificationViewDelegate {
         let view = NotificationView(data: data)
         view.delegate = self
 
-        let window = NSWindow(contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: false)
+        let window = NotificationWindow(contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: false)
         window.backgroundColor = .clear
         window.isOpaque = false
         window.level = .floating
@@ -327,13 +335,12 @@ class NotificationManager: NotificationViewDelegate {
         }
 
         windows.append(window)
-        playSound(data["sound"])
+        playSound()
     }
 
-    private func playSound(_ name: String?) {
+    private func playSound() {
         guard config.soundEnabled else { return }
-        let soundName = name ?? config.sound
-        NSSound(named: NSSound.Name(soundName))?.play()
+        NSSound(named: NSSound.Name(config.sound))?.play()
     }
 
     private func dismissWindow(_ window: NSWindow) {
@@ -424,15 +431,14 @@ class NotificationManager: NotificationViewDelegate {
         }
         warp.activate(options: [])
         if let tabPos = Int(tabPosStr), tabPos >= 0 && tabPos < 9 {
-            usleep(300_000)
-            switchToTab(position: tabPos)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.switchToTab(position: tabPos) }
         }
     }
 
     private func switchToTab(position: Int) {
         let keyCodes: [CGKeyCode] = [18, 19, 20, 21, 23, 22, 26, 28, 25]
         guard position >= 0 && position < keyCodes.count else { return }
-        let src = CGEventSource(stateID: CGEventSourceStateID(rawValue: 1)!)
+        let src = CGEventSource(stateID: .hidSystemState)
         if let down = CGEvent(keyboardEventSource: src, virtualKey: keyCodes[position], keyDown: true),
            let up = CGEvent(keyboardEventSource: src, virtualKey: keyCodes[position], keyDown: false) {
             down.flags = CGEventFlags(rawValue: CGEventFlags.maskCommand.rawValue)
