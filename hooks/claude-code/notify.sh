@@ -88,13 +88,14 @@ TAB_POS=""
 if [ -f "$DB" ] && [ -n "$CWD" ]; then
     SEARCH="$CWD"
     while [ -n "$SEARCH" ] && [ "$SEARCH" != "/" ]; do
+        SEARCH_ESC="${SEARCH//\'/\'\'}"
         TAB_POS=$(sqlite3 "$DB" "
             SELECT pos FROM (
                 SELECT tp.cwd, ROW_NUMBER() OVER (ORDER BY t.id) - 1 AS pos
                 FROM tabs t
                 JOIN terminal_panes tp ON tp.id = t.id
                 WHERE t.window_id = (SELECT id FROM windows ORDER BY id LIMIT 1)
-            ) WHERE cwd = '$SEARCH' LIMIT 1;
+            ) WHERE cwd = '$SEARCH_ESC' LIMIT 1;
         " 2>/dev/null)
         [ -n "$TAB_POS" ] && break
         SEARCH=$(dirname "$SEARCH")
