@@ -457,6 +457,9 @@ class NotificationManager: NotificationViewDelegate {
     private func switchToTab(position: Int) {
         let keyCodes: [CGKeyCode] = [18, 19, 20, 21, 23, 22, 26, 28, 25]
         guard position >= 0 && position < keyCodes.count else { return }
+        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+        let trusted = AXIsProcessTrustedWithOptions(options)
+        guard trusted else { return }
         let src = CGEventSource(stateID: .hidSystemState)
         if let down = CGEvent(keyboardEventSource: src, virtualKey: keyCodes[position], keyDown: true),
            let up = CGEvent(keyboardEventSource: src, virtualKey: keyCodes[position], keyDown: false) {
