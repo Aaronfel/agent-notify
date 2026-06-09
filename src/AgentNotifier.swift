@@ -18,7 +18,7 @@ private enum C {
     static let bg = NSColor(red: 0.110, green: 0.110, blue: 0.118, alpha: 0.941)
     static let titleColor = NSColor(red: 0.980, green: 0.980, blue: 0.976, alpha: 1)
     static let subtitleColor = NSColor(red: 0.420, green: 0.420, blue: 0.439, alpha: 1)
-    static let bodyColor = NSColor(red: 0.557, green: 0.557, blue: 0.576, alpha: 1)
+    static let bodyColor = NSColor(red: 0.820, green: 0.820, blue: 0.840, alpha: 1)
     static let accent = NSColor(red: 0, green: 0.737, blue: 0.831, alpha: 1)
     static let accentDark = NSColor(red: 0, green: 0.592, blue: 0.655, alpha: 1)
     static let dimBg = NSColor(red: 0.165, green: 0.165, blue: 0.180, alpha: 1)
@@ -174,16 +174,7 @@ class NotificationView: NSView {
         bodyLabel.cell?.truncatesLastVisibleLine = true
         bodyLabel.preferredMaxLayoutWidth = C.windowWidth - C.padding * 2
         bodyLabel.translatesAutoresizingMaskIntoConstraints = false
-        let ps = NSMutableParagraphStyle()
-        ps.lineHeightMultiple = 1.4
-        bodyLabel.attributedStringValue = NSAttributedString(
-            string: data["body"] ?? "",
-            attributes: [
-                .font: NSFont.systemFont(ofSize: 13),
-                .foregroundColor: C.bodyColor,
-                .paragraphStyle: ps
-            ]
-        )
+        bodyLabel.attributedStringValue = NotificationView.renderMarkdown(data["body"] ?? "")
         addSubview(bodyLabel)
 
         showMoreBtn.isBordered = false
@@ -282,9 +273,82 @@ class NotificationView: NSView {
             with: CGSize(width: maxWidth, height: .greatestFiniteMagnitude),
             options: [.usesLineFragmentOrigin, .usesFontLeading]
         )
-        let font = NSFont.systemFont(ofSize: 13)
+        let font = NSFont.systemFont(ofSize: 14)
         let lineH = (font.ascender + abs(font.descender) + font.leading) * 1.4
         return rect.height > lineH * 3.2
+    }
+
+    private static func renderMarkdown(_ text: String) -> NSAttributedString {
+        let result = NSMutableAttributedString()
+        let baseFont = NSFont.systemFont(ofSize: 14)
+        let ps = NSMutableParagraphStyle()
+        ps.lineHeightMultiple = 1.4
+        let baseAttrs: [NSAttributedString.Key: Any] = [
+            .font: baseFont, .foregroundColor: C.bodyColor, .paragraphStyle: ps
+        ]
+
+        var first = true
+        for line in text.components(separatedBy: "\n") {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.isEmpty { continue }
+            if trimmed.count >= 3 && !trimmed.contains(where: { $0 != "-" && $0 != " " }) { continue }
+
+            if !first { result.append(NSAttributedString(string: "\n", attributes: baseAttrs)) }
+            first = false
+
+            var lineAttrs = baseAttrs
+            var content = trimmed
+
+            if trimmed.hasPrefix("### ") {
+                content = String(trimmed.dropFirst(4))
+                lineAttrs[.font] = NSFont.boldSystemFont(ofSize: 15)
+                lineAttrs[.foregroundColor] = C.titleColor
+            } else if trimmed.hasPrefix("## ") {
+                content = String(trimmed.dropFirst(3))
+                lineAttrs[.font] = NSFont.boldSystemFont(ofSize: 16)
+                lineAttrs[.foregroundColor] = C.titleColor
+            } else if trimmed.hasPrefix("# ") {
+                content = String(trimmed.dropFirst(2))
+                lineAttrs[.font] = NSFont.boldSystemFont(ofSize: 17)
+                lineAttrs[.foregroundColor] = C.titleColor
+            } else if trimmed.hasPrefix("- ") {
+                content = "• " + String(trimmed.dropFirst(2))
+            } else if trimmed.hasPrefix("> ") {
+                content = String(trimmed.dropFirst(2))
+                lineAttrs[.foregroundColor] = C.subtitleColor
+            }
+
+            result.append(renderInline(content, attrs: lineAttrs))
+        }
+        return result
+    }
+
+    private static func renderInline(_ text: String, attrs: [NSAttributedString.Key: Any]) -> NSAttributedString {
+        let mutable = NSMutableAttributedString(string: text, attributes: attrs)
+        let nsText = text as NSString
+
+        if let regex = try? NSRegularExpression(pattern: "\\*\\*(.+?)\\*\\*") {
+            for match in regex.matches(in: text, range: NSRange(location: 0, length: nsText.length)).reversed() {
+                var boldAttrs = attrs
+                boldAttrs[.font] = NSFont.boldSystemFont(ofSize: (attrs[.font] as? NSFont)?.pointSize ?? 14)
+                boldAttrs[.foregroundColor] = C.titleColor
+                mutable.replaceCharacters(in: match.range, with: NSAttributedString(
+                    string: nsText.substring(with: match.range(at: 1)), attributes: boldAttrs))
+            }
+        }
+
+        let updated = mutable.string as NSString
+        if let regex = try? NSRegularExpression(pattern: "`([^`]+)`") {
+            for match in regex.matches(in: mutable.string, range: NSRange(location: 0, length: updated.length)).reversed() {
+                var codeAttrs = attrs
+                codeAttrs[.font] = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
+                codeAttrs[.foregroundColor] = C.accent
+                mutable.replaceCharacters(in: match.range, with: NSAttributedString(
+                    string: updated.substring(with: match.range(at: 1)), attributes: codeAttrs))
+            }
+        }
+
+        return mutable
     }
 
     @objc private func toggleShowMore() {
@@ -449,22 +513,40 @@ class NotificationManager: NotificationViewDelegate {
             return
         }
         warp.activate(options: [])
-        if let tabPos = Int(tabPosStr), tabPos >= 0 && tabPos < 9 {
+        if let tabPos = Int(tabPosStr), tabPos >= 0 {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.switchToTab(position: tabPos) }
         }
     }
 
     private func switchToTab(position: Int) {
-        let keyCodes: [CGKeyCode] = [18, 19, 20, 21, 23, 22, 26, 28, 25]
-        guard position >= 0 && position < keyCodes.count else { return }
+        guard position >= 0 else { return }
         let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-        let trusted = AXIsProcessTrustedWithOptions(options)
-        guard trusted else { return }
+        guard AXIsProcessTrustedWithOptions(options) else { return }
+
+        let directKeyCodes: [CGKeyCode] = [18, 19, 20, 21, 23, 22, 26, 28]
+        let cmdFlags = CGEventFlags(rawValue: CGEventFlags.maskCommand.rawValue)
+
+        if position < 8 {
+            sendKeystroke(keyCode: directKeyCodes[position], flags: cmdFlags)
+        } else {
+            // Cmd+8 to jump to tab 8, then Shift+Cmd+} forward to target
+            sendKeystroke(keyCode: 28, flags: cmdFlags)
+            let steps = position - 7
+            let shiftCmdFlags = CGEventFlags(rawValue: CGEventFlags.maskCommand.rawValue | CGEventFlags.maskShift.rawValue)
+            for i in 0..<steps {
+                DispatchQueue.main.asyncAfter(deadline: .now() + Double(i + 1) * 0.1) {
+                    self.sendKeystroke(keyCode: 30, flags: shiftCmdFlags)
+                }
+            }
+        }
+    }
+
+    private func sendKeystroke(keyCode: CGKeyCode, flags: CGEventFlags) {
         let src = CGEventSource(stateID: .hidSystemState)
-        if let down = CGEvent(keyboardEventSource: src, virtualKey: keyCodes[position], keyDown: true),
-           let up = CGEvent(keyboardEventSource: src, virtualKey: keyCodes[position], keyDown: false) {
-            down.flags = CGEventFlags(rawValue: CGEventFlags.maskCommand.rawValue)
-            up.flags = CGEventFlags(rawValue: CGEventFlags.maskCommand.rawValue)
+        if let down = CGEvent(keyboardEventSource: src, virtualKey: keyCode, keyDown: true),
+           let up = CGEvent(keyboardEventSource: src, virtualKey: keyCode, keyDown: false) {
+            down.flags = flags
+            up.flags = flags
             down.post(tap: .cghidEventTap)
             up.post(tap: .cghidEventTap)
         }

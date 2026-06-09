@@ -23,16 +23,14 @@ if [ "$FRONTMOST" = "dev.warp.Warp-Stable" ]; then
     DB_CHECK="$HOME/Library/Group Containers/2BBY89MBSN.dev.warp/Library/Application Support/dev.warp.Warp-Stable/warp.sqlite"
     if [ -f "$DB_CHECK" ] && [ -n "$SESSION_UUID" ]; then
         UUID_UPPER=$(echo "$SESSION_UUID" | tr '[:lower:]' '[:upper:]')
-        ACTIVE_IDX=$(sqlite3 "$DB_CHECK" "SELECT active_tab_index FROM windows ORDER BY id LIMIT 1;" 2>/dev/null)
-        TAB_IDX=$(sqlite3 "$DB_CHECK" "
-            SELECT pos FROM (
-                SELECT ROW_NUMBER() OVER (ORDER BY t.id) - 1 AS pos, hex(tp.uuid) AS uuid_hex
-                FROM tabs t
-                JOIN terminal_panes tp ON tp.id = t.id
-                WHERE t.window_id = (SELECT id FROM windows ORDER BY id LIMIT 1)
-            ) WHERE uuid_hex = '$UUID_UPPER' LIMIT 1;
+        ACTIVE_UUID=$(sqlite3 "$DB_CHECK" "
+            SELECT hex(tp.uuid) FROM tabs t
+            JOIN terminal_panes tp ON tp.id = t.id
+            WHERE t.window_id = (SELECT id FROM windows ORDER BY id LIMIT 1)
+            ORDER BY t.id
+            LIMIT 1 OFFSET (SELECT active_tab_index FROM windows ORDER BY id LIMIT 1);
         " 2>/dev/null)
-        [ -n "$TAB_IDX" ] && [ "$TAB_IDX" = "$ACTIVE_IDX" ] && exit 0
+        [ -n "$ACTIVE_UUID" ] && [ "$ACTIVE_UUID" = "$UUID_UPPER" ] && exit 0
     fi
 fi
 
